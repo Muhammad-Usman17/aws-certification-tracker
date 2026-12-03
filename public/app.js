@@ -61,7 +61,7 @@ onAuthStateChanged(auth, async (u) => {
   if (user !== u) return;
 
   $("userinfo").textContent = `${u.displayName || me} · ${isAdmin ? "Admin" : myDoc?.isManager ? "Manager" : "Team member"}`;
-  if (!isAdmin && !myDoc) { $("notregistered").hidden = false; return; }
+  if (!isAdmin && !myDoc) { $("whoami").textContent = me; $("notregistered").hidden = false; return; }
   $("app").hidden = false;
 
   $("assignForm").hidden = !canManage();
