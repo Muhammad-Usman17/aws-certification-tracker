@@ -31,27 +31,33 @@
       <nav class="tabs">
         <button id="tabDash" class="tab" hidden>Dashboard</button>
         <button id="tabCerts" class="tab active">Certifications</button>
-        <button id="tabTeam" class="tab">Team</button>
+        <button id="tabTeam" class="tab" hidden>Team</button>
       </nav>
 
       <div id="dashView" hidden>
-        <div id="dashKpis" class="summary"></div>
+        <div id="dashKpis" class="kpis"></div>
         <div class="card"><h2>Status breakdown</h2><div id="dashBar" class="bar"></div><div id="dashLegend" class="legend"></div></div>
+        <div id="dashAttention" class="card" hidden><h2>Needs attention</h2><ul id="dashAttnList" class="attn"></ul></div>
         <div class="cols">
-          <div><h2>Progress by manager</h2><div class="tablewrap"><table>
-            <thead><tr><th>Manager</th><th>People</th><th>Certs</th><th>Passed</th><th>Done %</th><th>Overdue</th></tr></thead>
+          <div><h2>Progress by manager <span class="hint">(includes their own certifications)</span></h2><div class="tablewrap"><table class="fixed">
+            <thead><tr><th>Manager</th><th class="num">People</th><th class="num">Certs</th><th>Progress</th><th class="num">Overdue</th></tr></thead>
             <tbody id="dashMgrs"></tbody></table></div></div>
-          <div><h2>Progress by certification</h2><div class="tablewrap"><table>
-            <thead><tr><th>Certification</th><th>Assigned</th><th>Passed</th><th>In progress</th></tr></thead>
+          <div><h2>Progress by certification</h2><div class="tablewrap"><table class="fixed">
+            <thead><tr><th>Certification</th><th class="num">Assigned</th><th class="num">In progress</th><th>Progress</th></tr></thead>
             <tbody id="dashCerts"></tbody></table></div></div>
         </div>
         <h2 style="margin-top:16px">Upcoming exams</h2>
         <div class="tablewrap"><table>
           <thead><tr><th>Exam date</th><th>In</th><th>Employee</th><th>Certification</th></tr></thead>
-          <tbody id="dashExams"></tbody></table><p id="dashExamsEmpty" class="muted" hidden>No exams scheduled.</p></div>
+          <tbody id="dashExams"></tbody></table><p id="dashExamsEmpty" class="muted" hidden>No upcoming exams scheduled.</p></div>
       </div>
 
       <div id="certsView">
+        <div id="scopeBar" class="seg" hidden>
+          <button data-scope="mine">My certifications</button>
+          <button data-scope="team">My team</button>
+          <button data-scope="all" id="scopeAll">Everyone</button>
+        </div>
         <div id="summary" class="summary"></div>
 
         <form id="assignForm" class="card" hidden>
@@ -125,10 +131,10 @@
           <button type="submit">Add</button>
         </form>
 
-        <div class="toolbar"><h2>Team</h2><div class="filters"><button id="exportTeam" class="ghost" hidden>Export team CSV</button></div></div>
+        <div class="toolbar"><h2 id="teamTitle">My team</h2><div class="filters"><button id="expandAll" class="ghost">Expand all</button><button id="collapseAll" class="ghost">Collapse all</button><button id="exportTeam" class="ghost" hidden>Export team CSV</button></div></div>
         <div class="tablewrap">
           <table>
-            <thead><tr><th>Name</th><th>Email</th><th>Reports to</th><th>Manager</th><th id="adminTh" hidden>Admin</th><th></th></tr></thead>
+            <thead><tr><th>Name</th><th>Email</th><th>Team</th><th>Certs</th><th>Reports to</th><th>Manager</th><th id="adminTh" hidden>Admin</th><th></th></tr></thead>
             <tbody id="teamRows"></tbody>
           </table>
           <p id="teamEmpty" class="muted" hidden>No team members yet.</p>

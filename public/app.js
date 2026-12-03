@@ -39,7 +39,8 @@ const ask = (message, confirmText) => showDialog(message, { confirmText });
 // ---- state
 let user = null, me = "", isAdmin = false, myDoc = null;
 let items = [], users = [], admins = [];
-let subs = [], histUnsub = null, subUsers = [];
+let subs = [], histUnsub = null, subUsers = [], scope = "mine";
+const collapsed = new Set();
 const canManage = () => isAdmin || myDoc?.isManager === true;
 const nameOf = (e) => users.find((u) => u.email === e)?.name || e;
 
@@ -95,8 +96,10 @@ onAuthStateChanged(auth, async (u) => {
   $("reportsToLabel").hidden = !isAdmin;
   $("adminForm").hidden = !isAdmin;
   $("adminTh").hidden = !isAdmin;
-  $("listTitle").textContent = isAdmin ? "All certifications" : canManage() ? "My team's certifications" : "My certifications";
+  scope = isAdmin ? "all" : canManage() ? "team" : "mine";
   $("tabDash").hidden = !canManage();
+  $("tabTeam").hidden = !canManage();
+  $("teamTitle").textContent = isAdmin ? "Everyone" : "My team";
   showTab(canManage() ? "dash" : "certs");
 
   const err = (e) => ($("rows").innerHTML = `<tr><td colspan="8" class="error">${esc(e.message)}</td></tr>`);
@@ -123,6 +126,10 @@ function showTab(t) {
   $("tabCerts").classList.toggle("active", t === "certs");
   $("tabTeam").classList.toggle("active", t === "team");
 }
+document.querySelector("#scopeBar").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-scope]"); if (!b) return;
+  scope = b.dataset.scope; renderCerts();
+});
 $("tabDash").onclick = () => showTab("dash");
 $("tabCerts").onclick = () => showTab("certs");
 $("tabTeam").onclick = () => showTab("team");
@@ -172,53 +179,83 @@ function render() {
   if (canManage()) renderDash();
 }
 
-const BAR_COLORS = { "Not Started": "#9ca3af", "Studying": "#60a5fa", "Exam Scheduled": "#fbbf24", "Passed": "#34d399", "Failed": "#f87171", "On Hold": "#a78bfa" };
+const BAR_COLORS = { "Not Started": "#9ca3af", "Studying": "#3b82f6", "Exam Scheduled": "#f59e0b", "Passed": "#1f9d55", "Failed": "#e5484d", "On Hold": "#8b5cf6" };
 const isOverdue = (i) => !DONE.includes(i.status) && daysBetween(i.deadline) < 0;
-const pct = (a, b) => (b ? Math.round((100 * a) / b) + "%" : "—");
+const pctN = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+const pct = (a, b) => (b ? pctN(a, b) + "%" : "—");
+const meter = (p, label) => `<div class="pbar"><div class="meter"><i style="width:${p}%"></i></div><span>${label ?? p + "%"}</span></div>`;
 
 function renderDash() {
   const total = items.length, passed = items.filter((i) => i.status === "Passed").length;
-  const overdue = items.filter(isOverdue).length;
-  const soon = items.filter((i) => !DONE.includes(i.status) && (n => n >= 0 && n <= 14)(daysBetween(i.deadline))).length;
+  const failed = items.filter((i) => i.status === "Failed").length;
+  const overdue = items.filter(isOverdue);
+  const soon = items.filter((i) => !DONE.includes(i.status) && (n => n >= 0 && n <= 14)(daysBetween(i.deadline)));
   const people = new Set(items.map((i) => i.assigneeEmail)).size;
-  const kpi = (n, l, c = "") => `<div class="stat ${c}"><b>${n}</b><span>${l}</span></div>`;
-  $("dashKpis").innerHTML = kpi(people, "People assigned") + kpi(total, "Certifications") + kpi(passed, "Passed") +
-    kpi(pct(passed, total), "Completion") + kpi(overdue, "Overdue", overdue ? "warn" : "") + kpi(soon, "Due in 14 days");
+  const left = daysBetween(DEFAULT_DEADLINE);
+  const kpi = (n, l, sub = "", cls = "", extra = "") => `<div class="kpi ${cls}"><b>${n}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ""}${extra}</div>`;
+  $("dashKpis").innerHTML =
+    kpi(total, "Certifications", `${people} ${people === 1 ? "person" : "people"}`) +
+    kpi(passed, "Passed", failed ? `${failed} failed` : "") +
+    kpi(pct(passed, total), "Completion", "", "", `<div class="meter"><i style="width:${pctN(passed, total)}%"></i></div>`) +
+    kpi(overdue.length, "Overdue", overdue.length ? "past deadline" : "all on track", overdue.length ? "alert" : "") +
+    kpi(soon.length, "Due in 14 days") +
+    kpi(left === null ? "—" : left < 0 ? "Past" : left, left < 0 ? "deadline passed" : "Days to deadline", fmtDate(DEFAULT_DEADLINE));
 
-  $("dashBar").innerHTML = STATUSES.map((s) => { const n = items.filter((i) => i.status === s).length;
-    return n ? `<i title="${s}: ${n}" style="width:${(100 * n) / total}%;background:${BAR_COLORS[s]}"></i>` : ""; }).join("");
-  $("dashLegend").innerHTML = STATUSES.map((s) => `<span style="--c:${BAR_COLORS[s]}">${s} · ${items.filter((i) => i.status === s).length}</span>`).join("");
+  const cnt = (s) => items.filter((i) => i.status === s).length;
+  $("dashBar").innerHTML = total ? STATUSES.map((s) => cnt(s) ? `<i title="${s}: ${cnt(s)}" style="width:${(100 * cnt(s)) / total}%;background:${BAR_COLORS[s]}"></i>` : "").join("") : "";
+  $("dashLegend").innerHTML = STATUSES.map((s) => `<span style="--c:${BAR_COLORS[s]}">${s}<em>${cnt(s)}${total ? ` · ${pctN(cnt(s), total)}%` : ""}</em></span>`).join("");
 
-  // roll-up per manager: everything below them (their own certs excluded)
+  // needs attention: overdue, exam date passed but status not updated, due soon
+  const attn = [
+    ...overdue.map((i) => ({ k: 0, tag: "late", t: `${-daysBetween(i.deadline)}d overdue`, i })),
+    ...items.filter((i) => i.status === "Exam Scheduled" && i.examDate && daysBetween(i.examDate) < 0)
+      .map((i) => ({ k: 1, tag: "warn", t: "Exam date passed — update status", i })),
+    ...soon.map((i) => ({ k: 2, tag: "info", t: `Due in ${daysBetween(i.deadline)}d`, i })),
+  ].sort((a, b) => a.k - b.k);
+  $("dashAttention").hidden = !attn.length;
+  $("dashAttnList").innerHTML = attn.slice(0, 12).map(({ tag, t, i }) =>
+    `<li><span class="tag ${tag}">${esc(t)}</span><span><b>${esc(i.assigneeName)}</b> · ${esc(i.cert)}</span></li>`).join("") +
+    (attn.length > 12 ? `<li class="muted">…and ${attn.length - 12} more</li>` : "");
+
+  // per manager (everything below them AND their own certs)
   const mgrs = users.filter((u) => u.isManager && (isAdmin || u.email === me || u.chain.includes(me)));
   $("dashMgrs").innerHTML = mgrs.map((m) => {
-    const mine = items.filter((i) => i.assigneeEmail !== m.email && i.visibleTo.includes(m.email));
-    const ps = mine.filter((i) => i.status === "Passed").length;
-    return { m, n: mine.length, ps, od: mine.filter(isOverdue).length, ppl: new Set(mine.map((i) => i.assigneeEmail)).size };
+    const mine = items.filter((i) => i.visibleTo.includes(m.email));
+    return { m, n: mine.length, ps: mine.filter((i) => i.status === "Passed").length, od: mine.filter(isOverdue).length,
+      ppl: new Set(mine.map((i) => i.assigneeEmail)).size };
   }).sort((a, b) => b.n - a.n).map(({ m, n, ps, od, ppl }) =>
-    `<tr><td>${esc(m.name)}</td><td>${ppl}</td><td>${n}</td><td>${ps}</td><td>${pct(ps, n)}</td><td class="days ${od ? "late" : ""}">${od || ""}</td></tr>`).join("")
-    || `<tr><td colspan="6" class="muted">No managers yet.</td></tr>`;
+    `<tr><td>${esc(m.name)}</td><td class="num">${ppl}</td><td class="num">${n}</td><td>${meter(pctN(ps, n), n ? `${ps}/${n}` : "—")}</td><td class="num days ${od ? "late" : ""}">${od || ""}</td></tr>`).join("")
+    || `<tr><td colspan="5" class="muted">No managers yet.</td></tr>`;
 
   const byCert = {};
   items.forEach((i) => { const c = (byCert[i.cert] ||= { n: 0, p: 0, w: 0 }); c.n++; if (i.status === "Passed") c.p++; else if (!DONE.includes(i.status)) c.w++; });
   $("dashCerts").innerHTML = Object.entries(byCert).sort((a, b) => b[1].n - a[1].n).map(([c, v]) =>
-    `<tr><td>${esc(c)}</td><td>${v.n}</td><td>${v.p}</td><td>${v.w}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">No certifications yet.</td></tr>`;
+    `<tr><td title="${esc(c)}">${esc(c)}</td><td class="num">${v.n}</td><td class="num">${v.w}</td><td>${meter(pctN(v.p, v.n), `${v.p}/${v.n}`)}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">No certifications yet.</td></tr>`;
 
-  const ex = items.filter((i) => i.status === "Exam Scheduled" && i.examDate).sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const ex = items.filter((i) => i.status === "Exam Scheduled" && i.examDate && daysBetween(i.examDate) >= 0).sort((a, b) => a.examDate.localeCompare(b.examDate));
   $("dashExamsEmpty").hidden = ex.length > 0;
   $("dashExams").innerHTML = ex.map((i) => { const d = daysBetween(i.examDate);
-    return `<tr><td>${fmtDate(i.examDate)}</td><td>${d >= 0 ? d + "d" : -d + "d ago"}</td><td>${esc(i.assigneeName)}</td><td>${esc(i.cert)}</td></tr>`; }).join("");
+    return `<tr><td>${fmtDate(i.examDate)}</td><td>${d === 0 ? "Today" : d + "d"}</td><td>${esc(i.assigneeName)}</td><td>${esc(i.cert)}</td></tr>`; }).join("");
 }
+
+const inScope = (i) => scope === "all" || (scope === "mine" ? i.assigneeEmail === me : i.assigneeEmail !== me);
+const SCOPE_TITLE = { mine: "My certifications", team: "My team's certifications", all: "All certifications" };
 
 function renderCerts() {
   const f = $("filterStatus").value;
-  const list = items
+  $("scopeBar").hidden = !canManage();
+  $("scopeAll").hidden = !isAdmin;
+  document.querySelectorAll("#scopeBar [data-scope]").forEach((b) => b.classList.toggle("on", b.dataset.scope === scope));
+  $("listTitle").textContent = SCOPE_TITLE[scope];
+  const scoped = items.filter(inScope);
+  const list = scoped
     .filter((i) => !f || i.status === f)
     .sort((a, b) => (a.deadline || "").localeCompare(b.deadline || "") || a.assigneeName.localeCompare(b.assigneeName));
 
   $("summary").innerHTML =
-    `<div class="stat"><b>${items.length}</b><span>Total</span></div>` +
-    STATUSES.map((s) => `<div class="stat"><b>${items.filter((i) => i.status === s).length}</b><span>${s}</span></div>`).join("");
+    `<div class="stat"><b>${scoped.length}</b><span>Total</span></div>` +
+    STATUSES.map((s) => `<div class="stat"><b>${scoped.filter((i) => i.status === s).length}</b><span>${s}</span></div>`).join("");
 
   // assignee picker: admin → everyone; manager → self + direct reports
   const pick = (isAdmin ? users : users.filter((u) => u.email === me || u.managerEmail === me))
@@ -247,24 +284,51 @@ function renderCerts() {
 }
 
 function renderTeam() {
-  const sorted = [...users].sort((a, b) => a.name.localeCompare(b.name));
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const sorted = [...users].sort(byName);
   $("teamEmpty").hidden = sorted.length > 0;
   $("exportTeam").hidden = !isAdmin;
-  const mgrOpts = (cur) => `<option value="">— nobody (top level) —</option>` +
-    sorted.map((m) => `<option value="${esc(m.email)}" ${m.email === cur ? "selected" : ""}>${esc(m.name)}</option>`).join("");
-  $("teamRows").innerHTML = sorted.map((u) => {
-    const direct = u.managerEmail === me;
-    return `<tr data-email="${esc(u.email)}">
-      <td>${esc(u.name)}</td><td>${esc(u.email)}</td>
-      <td>${isAdmin ? `<select data-team="manager">${mgrOpts(u.managerEmail)}</select>` : esc(u.managerEmail ? nameOf(u.managerEmail) : "—")}</td>
+  const have = new Set(users.map((u) => u.email));
+  const kids = new Map();
+  users.forEach((u) => { const k = have.has(u.managerEmail) ? u.managerEmail : ""; (kids.get(k) || kids.set(k, []).get(k)).push(u); });
+  const roots = (kids.get("") || []).sort(byName);
+  const below = (e) => (kids.get(e) || []).reduce((n, c) => n + 1 + below(c.email), 0);
+  const mgrOpts = (cur, self) => `<option value="">— nobody (top level) —</option>` +
+    sorted.filter((m) => m.email !== self).map((m) => `<option value="${esc(m.email)}" ${m.email === cur ? "selected" : ""}>${esc(m.name)}</option>`).join("");
+
+  const out = [];
+  const walk = (u, depth) => {
+    const c = (kids.get(u.email) || []).sort(byName), open = !collapsed.has(u.email);
+    const direct = u.managerEmail === me, mine = items.filter((i) => i.assigneeEmail === u.email);
+    out.push(`<tr class="depth${depth ? 1 : 0}" data-email="${esc(u.email)}">
+      <td><div class="tree-name" style="padding-left:${depth * 24}px">
+        ${c.length ? `<button class="tog" data-toggle title="${open ? "Collapse" : "Expand"}">${open ? "▾" : "▸"}</button>` : `<span class="sp"></span>`}
+        ${esc(u.name)}${u.email === me ? `<span class="badge you">You</span>` : ""}${admins.includes(u.email) ? `<span class="badge admin">Admin</span>` : ""}
+      </div></td>
+      <td>${esc(u.email)}</td>
+      <td>${c.length ? `${below(u.email)} <span class="sub">(${c.length} direct)</span>` : "—"}</td>
+      <td>${mine.length ? `${mine.length} <span class="sub">· ${mine.filter((i) => i.status === "Passed").length} passed</span>` : "—"}</td>
+      <td>${isAdmin ? `<select data-team="manager">${mgrOpts(u.managerEmail, u.email)}</select>` : esc(u.managerEmail && have.has(u.managerEmail) ? nameOf(u.managerEmail) : "—")}</td>
       <td><input type="checkbox" data-team="isManager" ${u.isManager ? "checked" : ""} ${isAdmin || direct ? "" : "disabled"} /></td>
       ${isAdmin ? `<td><input type="checkbox" data-team="admin" ${admins.includes(u.email) ? "checked" : ""} ${u.email === me ? "disabled" : ""} /></td>` : ""}
       <td>${u.email !== me && (isAdmin || direct) ? `<button class="ghost danger" data-team-del>Delete</button>` : ""}</td>
-    </tr>`;
-  }).join("");
+    </tr>`);
+    if (open) c.forEach((x) => walk(x, depth + 1));
+  };
+  roots.forEach((r) => walk(r, 0));
+  $("teamRows").innerHTML = out.join("");
   const rt = $("personForm").managerEmail;
-  if (isAdmin && rt) { const c = rt.value; rt.innerHTML = mgrOpts(""); rt.value = c; }
+  if (isAdmin && rt) { const c = rt.value; rt.innerHTML = mgrOpts("", ""); rt.value = c; }
 }
+
+$("teamRows").addEventListener("click", (e) => {
+  if (!e.target.matches("[data-toggle]")) return;
+  const em = e.target.closest("tr").dataset.email;
+  collapsed.has(em) ? collapsed.delete(em) : collapsed.add(em);
+  renderTeam();
+});
+$("expandAll").onclick = () => { collapsed.clear(); renderTeam(); };
+$("collapseAll").onclick = () => { users.forEach((u) => users.some((x) => x.managerEmail === u.email) && collapsed.add(u.email)); renderTeam(); };
 
 // ---- inline cert edits
 $("rows").addEventListener("change", (e) => {
