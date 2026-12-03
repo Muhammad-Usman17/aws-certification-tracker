@@ -90,7 +90,7 @@ onAuthStateChanged(auth, async (u) => {
   $("app").hidden = false;
 
   $("assignForm").hidden = !canManage();
-  $("historyBtn").hidden = !canManage();
+  $("historyBtn").hidden = !isAdmin;
   $("history").hidden = true;
   $("personForm").hidden = !canManage();
   $("reportsToLabel").hidden = !isAdmin;
@@ -487,14 +487,13 @@ $("exportTeam").onclick = () => {
   download("aws-team", [head, ...rows]);
 };
 
-// ---- history (admin: everyone; managers: their subtree)
+// ---- history (admins only)
 $("historyBtn").onclick = () => {
   const box = $("history");
   box.hidden = !box.hidden;
   if (box.hidden || histUnsub) return;
   const H = collection(db, "history");
-  const q = isAdmin ? query(H, orderBy("at", "desc"), limit(200))
-    : query(H, where("visibleTo", "array-contains", me), orderBy("at", "desc"), limit(200));
+  const q = query(H, orderBy("at", "desc"), limit(200));
   histUnsub = onSnapshot(q, (snap) => {
     $("historyRows").innerHTML = snap.docs.map((d) => d.data()).map((h) =>
       `<tr><td>${h.at ? h.at.toDate().toLocaleString() : "…"}</td><td>${esc(h.by)}</td><td>${esc(h.assigneeEmail)}</td><td>${esc(h.cert)}</td><td>${esc(h.field)}</td><td>${esc(h.from)}</td><td>${esc(h.to)}</td></tr>`).join("");

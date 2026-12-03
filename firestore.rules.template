@@ -39,9 +39,9 @@ service cloud.firestore {
       allow delete: if isAdmin() || (allowed() && resource.data.managerEmail == email());
     }
 
-    // Append-only audit log. visibleTo copies the assignment's, so each manager sees their subtree's history.
+    // Append-only audit log. Everyone's changes are recorded, but only admins can read it.
     match /history/{h} {
-      allow read: if allowed() && (isAdmin() || email() in resource.data.visibleTo);
+      allow read: if isAdmin();
       allow create: if allowed()
         && request.resource.data.by == email()
         && (isAdmin() || email() in request.resource.data.visibleTo);
