@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function email() { return request.auth.token.email.lower(); }
+    // Only verified accounts from ALLOWED_DOMAIN (set in .env) may use the app.
+    function allowed() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && email().matches('.*@__ALLOWED_DOMAIN_ESCAPED__$');
+    }
+    // Managers are documents in /managers, keyed by lowercase email (add them in the console).
+    function isManager() {
+      return allowed() && exists(/databases/$(database)/documents/managers/$(email()));
+    }
+    function isAssignee() {
+      return allowed() && resource.data.assigneeEmail == email();
+    }
+
+    match /managers/{m} {
+      allow read: if allowed() && m == email();
+      allow write: if false;
+    }
+
+    // Append-only audit log: managers read; anyone may append an entry only about their own change.
+    match /history/{h} {
+      allow read: if isManager();
+      allow create: if allowed()
+        && request.resource.data.by == email()
+        && (isManager() || get(/databases/$(database)/documents/assignments/$(request.resource.data.assignmentId)).data.assigneeEmail == email());
+      allow update, delete: if false;
+    }
+
+    match /assignments/{id} {
+      allow read: if isManager() || isAssignee();
+      allow create, delete: if isManager();
+      allow update: if isManager()
+        || (isAssignee()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'examDate', 'notes', 'updatedAt', 'updatedBy'])
+            && request.resource.data.status in
+                 ['Not Started', 'Studying', 'Exam Scheduled', 'Passed', 'Failed', 'On Hold']);
+    }
+  }
+}

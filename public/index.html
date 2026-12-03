@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Imamba AWS Certification Tracker</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Imamba · AWS Certification Tracker</h1>
+    <div id="userbox" hidden>
+      <span id="userinfo"></span>
+      <button id="signout" class="ghost">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="login" class="card center" hidden>
+      <p>Sign in with your Google account to see your certifications.</p>
+      <button id="signin">Sign in with Google</button>
+      <p id="loginerror" class="error"></p>
+    </section>
+
+    <section id="app" hidden>
+      <div id="summary" class="summary"></div>
+
+      <form id="assignForm" class="card" hidden>
+        <h2>Assign a certification</h2>
+        <div class="grid">
+          <label>Certification
+            <input name="cert" list="certs" required placeholder="e.g. Solutions Architect – Associate" />
+            <datalist id="certs">
+              <option value="Cloud Practitioner (CLF-C02)">
+              <option value="AI Practitioner (AIF-C01)">
+              <option value="Solutions Architect – Associate (SAA-C03)">
+              <option value="Developer – Associate (DVA-C02)">
+              <option value="SysOps Administrator – Associate (SOA-C02)">
+              <option value="Data Engineer – Associate (DEA-C01)">
+              <option value="Machine Learning Engineer – Associate (MLA-C01)">
+              <option value="Solutions Architect – Professional (SAP-C02)">
+              <option value="DevOps Engineer – Professional (DOP-C02)">
+              <option value="Security – Specialty (SCS-C02)">
+              <option value="Advanced Networking – Specialty (ANS-C01)">
+            </datalist>
+          </label>
+          <label>Assignee email
+            <input name="email" type="email" required placeholder="name@company.com" />
+          </label>
+          <label>Assignee name
+            <input name="name" required placeholder="Full name" />
+          </label>
+          <label>Deadline
+            <input name="deadline" type="date" required />
+          </label>
+        </div>
+        <button type="submit">Assign</button>
+      </form>
+
+      <div class="toolbar">
+        <h2 id="listTitle">Certifications</h2>
+        <div class="filters">
+          <select id="filterStatus"><option value="">All statuses</option></select>
+          <button id="historyBtn" class="ghost" hidden>History</button>
+          <button id="export" class="ghost">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee</th><th>Certification</th><th>Status</th>
+              <th>Exam date</th><th>Deadline</th><th>Days left</th><th>Notes</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="empty" class="muted" hidden>Nothing here yet.</p>
+      </div>
+
+      <div id="history" class="tablewrap" hidden style="margin-top:16px">
+        <table>
+          <thead><tr><th>When</th><th>By</th><th>Employee</th><th>Certification</th><th>Change</th><th>From</th><th>To</th></tr></thead>
+          <tbody id="historyRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

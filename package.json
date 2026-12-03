@@ -1,0 +1,12 @@
+{
+  "name": "aws-certification-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "configure": "node scripts/configure.mjs",
+    "serve": "npm run configure && npx serve public",
+    "deploy": "npm run configure && npx firebase-tools deploy"
+  }
+}
