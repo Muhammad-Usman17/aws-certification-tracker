@@ -7,3 +7,4 @@ export const firebaseConfig = {
 };
 export const ALLOWED_DOMAIN = "__ALLOWED_DOMAIN__";
 export const DEFAULT_DEADLINE = "__DEFAULT_DEADLINE__";
+export const ADMIN_EMAILS = __ADMIN_EMAILS_JSON__;

@@ -18,6 +18,8 @@ service cloud.firestore {
     match /admins/{a} {
       allow read: if allowed() && (a == email() || isAdmin());
       allow write: if isAdmin();
+      // Emails listed in ADMIN_EMAILS (.env) may create their own admin record on first sign-in.
+      allow create: if allowed() && a == email() && a in [__ADMIN_EMAILS_RULES__];
     }
 
     // Org tree. `chain` = all managers above a person (nearest first); visibility derives from it.

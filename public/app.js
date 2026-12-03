@@ -1,9 +1,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, writeBatch, query, where, orderBy, limit, onSnapshot, serverTimestamp }
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, writeBatch, query, where, orderBy, limit, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig, ALLOWED_DOMAIN, DEFAULT_DEADLINE } from "./firebase-config.js";
+import { firebaseConfig, ALLOWED_DOMAIN, ADMIN_EMAILS, DEFAULT_DEADLINE } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -56,6 +56,9 @@ onAuthStateChanged(auth, async (u) => {
     return;
   }
   isAdmin = (await getDoc(doc(db, "admins", me)).catch(() => null))?.exists() ?? false;
+  if (!isAdmin && ADMIN_EMAILS.includes(me)) { // first-admin bootstrap (rules only allow listed emails)
+    isAdmin = await setDoc(doc(db, "admins", me), { by: "bootstrap" }).then(() => true, () => false);
+  }
   const mine = await getDoc(doc(db, "users", me)).catch(() => null);
   myDoc = mine?.exists() ? mine.data() : null;
   if (user !== u) return;

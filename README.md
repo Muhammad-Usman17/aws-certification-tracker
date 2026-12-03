@@ -25,7 +25,7 @@ Stack: static HTML/JS + Firebase Auth (Google), Firestore, Hosting. No build ste
    npx firebase-tools use --add     # pick your project
    npm run deploy
    ```
-4. Create the first admin: in the Firestore console create a collection `admins` with one document whose **ID is your lowercase email**. Admins can then add more admins and the whole org tree from the **Team** tab.
+4. The first admins are the comma-separated `ADMIN_EMAILS` in `.env`: each one's admin record is created automatically the first time they sign in. Admins can then add more admins and the org tree from the **Team** tab.
 5. Share the hosting URL. Only verified accounts from `ALLOWED_DOMAIN` can sign in, and each person sees only assignments addressed to their email. If sign-in is blocked, add your Hosting domain under Authentication → Settings → Authorized domains.
 
 Every change (assign, edit, delete) is also recorded in an append-only `history` collection. Managers see their subtree's history; admins see all.
