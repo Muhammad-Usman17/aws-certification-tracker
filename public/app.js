@@ -240,12 +240,13 @@ function renderDash() {
 }
 
 const inScope = (i) => scope === "all" || (scope === "mine" ? i.assigneeEmail === me : i.assigneeEmail !== me);
-const SCOPE_TITLE = { mine: "My certifications", team: "My team's certifications", all: "All certifications" };
+const SCOPE_TITLE = { mine: "My certifications", team: "My team's certifications", all: "Everyone's certifications" };
 
 function renderCerts() {
   const f = $("filterStatus").value;
   $("scopeBar").hidden = !canManage();
-  $("scopeAll").hidden = !isAdmin;
+  $("scopeAll").hidden = !isAdmin;   // admin: Mine | Everyone (incl. mine)
+  $("scopeTeam").hidden = isAdmin;   // manager: Mine | My team (excl. mine)
   document.querySelectorAll("#scopeBar [data-scope]").forEach((b) => b.classList.toggle("on", b.dataset.scope === scope));
   $("listTitle").textContent = SCOPE_TITLE[scope];
   const scoped = items.filter(inScope);
