@@ -3,7 +3,7 @@
 A small, self-hostable app for tracking AWS certifications across a team. Managers assign certifications to team members; members update their own progress; anyone can export a CSV for leadership.
 
 - **Admins**: see everyone's certifications, manage the org tree and other admins, export the full CSV (certifications and team).
-- **Managers**: add their own direct reports, assign certifications to themselves or direct reports, and see/edit everything below them (reports of reports included).
+- **Managers**: add or delete their own direct reports, assign certifications to themselves or direct reports, and see/edit everything below them (reports of reports included).
 - **Team members**: see only their own certifications; update status, exam date, notes.
 - Visibility follows the org tree stored in Firestore (`users` collection, with a precomputed `chain` of managers above each person), enforced by the security rules.
 - **Statuses**: Not Started, Studying, Exam Scheduled, Passed, Failed, On Hold. Days left to the deadline are shown and colour-coded.

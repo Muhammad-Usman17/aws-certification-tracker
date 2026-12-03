@@ -35,7 +35,8 @@ service cloud.firestore {
       allow update: if isAdmin() || (allowed()
         && resource.data.managerEmail == email()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'isManager']));
-      allow delete: if isAdmin();
+      // Admins: anyone. Managers: their own direct reports.
+      allow delete: if isAdmin() || (allowed() && resource.data.managerEmail == email());
     }
 
     // Append-only audit log. visibleTo copies the assignment's, so each manager sees their subtree's history.

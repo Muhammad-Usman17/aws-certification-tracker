@@ -242,6 +242,7 @@ function renderTeam() {
       <td>${isAdmin ? `<select data-team="manager">${mgrOpts(u.managerEmail)}</select>` : esc(u.managerEmail ? nameOf(u.managerEmail) : "—")}</td>
       <td><input type="checkbox" data-team="isManager" ${u.isManager ? "checked" : ""} ${isAdmin || direct ? "" : "disabled"} /></td>
       ${isAdmin ? `<td><input type="checkbox" data-team="admin" ${admins.includes(u.email) ? "checked" : ""} ${u.email === me ? "disabled" : ""} /></td>` : ""}
+      <td>${u.email !== me && (isAdmin || direct) ? `<button class="ghost danger" data-team-del>Delete</button>` : ""}</td>
     </tr>`;
   }).join("");
   const rt = $("personForm").managerEmail;
@@ -330,6 +331,27 @@ $("teamRows").addEventListener("change", async (e) => {
       await b.commit();
     } else if (kind === "manager") await changeManager(email, e.target.value);
   } catch (err) { alert(err.message); render(); }
+});
+$("teamRows").addEventListener("click", async (e) => {
+  if (!e.target.matches("[data-team-del]")) return;
+  const email = e.target.closest("tr").dataset.email;
+  const p = users.find((u) => u.email === email);
+  if (users.some((u) => u.chain.includes(email))) {
+    return alert(`${p.name} still has people reporting to them. Move or delete those people first.`);
+  }
+  const theirs = items.filter((i) => i.assigneeEmail === email);
+  if (!confirm(`Delete ${p.name} (${email})${theirs.length ? ` and their ${theirs.length} certification${theirs.length === 1 ? "" : "s"}` : ""}? This can't be undone.`)) return;
+  try {
+    const ops = [...theirs.flatMap((i) => [
+      (b) => b.delete(doc(db, "assignments", i.id)),
+      (b) => logChange(b, i, i.id, "deleted", "", ""),
+    ]), (b) => b.delete(doc(db, "users", email))];
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = writeBatch(db);
+      ops.slice(i, i + 400).forEach((op) => op(b));
+      await b.commit();
+    }
+  } catch (err) { alert("Could not delete: " + err.message); }
 });
 $("adminForm").onsubmit = async (e) => {
   e.preventDefault();
