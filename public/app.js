@@ -19,6 +19,23 @@ const DONE = ["Passed", "Failed"];
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// ---- dialogs (replace the browser's alert/confirm)
+const dlg = $("dialog");
+function showDialog(message, { confirmText = null, title = "" } = {}) {
+  return new Promise((resolve) => {
+    $("dialogTitle").textContent = title || (confirmText ? "Are you sure?" : "Notice");
+    $("dialogMsg").textContent = message;
+    $("dialogCancel").hidden = !confirmText;
+    $("dialogOk").textContent = confirmText || "OK";
+    $("dialogOk").className = confirmText ? "danger-solid" : "";
+    dlg.onclose = () => resolve(dlg.returnValue === "ok");
+    dlg.returnValue = "";
+    dlg.showModal();
+  });
+}
+const notify = (message) => showDialog(message);
+const ask = (message, confirmText) => showDialog(message, { confirmText });
+
 // ---- state
 let user = null, me = "", isAdmin = false, myDoc = null;
 let items = [], users = [], admins = [];
@@ -260,17 +277,17 @@ $("rows").addEventListener("change", (e) => {
   const batch = writeBatch(db);
   batch.update(doc(db, "assignments", id), { [f]: to, updatedAt: serverTimestamp(), updatedBy: me });
   logChange(batch, it, id, f, it[f] ?? "", to);
-  batch.commit().catch((err) => { alert("Update failed: " + err.message); render(); });
+  batch.commit().catch((err) => { notify("Update failed: " + err.message); render(); });
 });
-$("rows").addEventListener("click", (e) => {
+$("rows").addEventListener("click", async (e) => {
   if (!e.target.matches("[data-del]")) return;
   const id = e.target.closest("tr").dataset.id;
   const it = items.find((i) => i.id === id);
-  if (!confirm(`Delete "${it.cert}" for ${it.assigneeName}?`)) return;
+  if (!(await ask(`Delete "${it.cert}" for ${it.assigneeName}?`, "Delete certification"))) return;
   const batch = writeBatch(db);
   batch.delete(doc(db, "assignments", id));
   logChange(batch, it, id, "deleted", "", "");
-  batch.commit().catch((err) => alert(err.message));
+  batch.commit().catch((err) => notify(err.message));
 });
 
 // ---- assign
@@ -280,7 +297,7 @@ form.onsubmit = async (e) => {
   e.preventDefault();
   const v = Object.fromEntries(new FormData(form));
   const a = users.find((u) => u.email === v.assignee);
-  if (!a) return alert("Pick an assignee.");
+  if (!a) return notify("Pick an assignee.");
   const batch = writeBatch(db);
   const ref = doc(collection(db, "assignments"));
   const data = {
@@ -297,25 +314,25 @@ form.onsubmit = async (e) => {
   };
   batch.set(ref, data);
   logChange(batch, data, ref.id, "assigned", "", v.deadline);
-  try { await batch.commit(); form.cert.value = ""; } catch (err) { alert("Could not assign: " + err.message); }
+  try { await batch.commit(); form.cert.value = ""; } catch (err) { notify("Could not assign: " + err.message); }
 };
 
 // ---- team: add person
 $("personForm").onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target, email = f.email.value.trim().toLowerCase();
-  if (!email.endsWith("@" + ALLOWED_DOMAIN.toLowerCase())) return alert(`Email must be @${ALLOWED_DOMAIN}`);
-  if (users.some((u) => u.email === email)) return alert("That person is already on the team.");
+  if (!email.endsWith("@" + ALLOWED_DOMAIN.toLowerCase())) return notify(`Email must be @${ALLOWED_DOMAIN}`);
+  if (users.some((u) => u.email === email)) return notify("That person is already on the team.");
   const managerEmail = isAdmin ? f.managerEmail.value : me;
   const mgr = managerEmail ? users.find((u) => u.email === managerEmail) : null;
-  if (managerEmail && !mgr) return alert("Pick a valid manager.");
+  if (managerEmail && !mgr) return notify("Pick a valid manager.");
   const chain = managerEmail ? [managerEmail, ...mgr.chain] : [];
   try {
     await writeBatch(db)
       .set(doc(db, "users", email), { name: f.name.value.trim(), email, managerEmail, chain, isManager: f.isManager.checked })
       .commit();
     f.reset();
-  } catch (err) { alert("Could not add: " + err.message); }
+  } catch (err) { notify("Could not add: " + err.message); }
 };
 
 // ---- team: toggles, change manager, admins
@@ -330,17 +347,17 @@ $("teamRows").addEventListener("change", async (e) => {
       if (e.target.checked) b.set(r, { by: me }); else b.delete(r);
       await b.commit();
     } else if (kind === "manager") await changeManager(email, e.target.value);
-  } catch (err) { alert(err.message); render(); }
+  } catch (err) { notify(err.message); render(); }
 });
 $("teamRows").addEventListener("click", async (e) => {
   if (!e.target.matches("[data-team-del]")) return;
   const email = e.target.closest("tr").dataset.email;
   const p = users.find((u) => u.email === email);
   if (users.some((u) => u.chain.includes(email))) {
-    return alert(`${p.name} still has people reporting to them. Move or delete those people first.`);
+    return notify(`${p.name} still has people reporting to them. Move or delete those people first.`);
   }
   const theirs = items.filter((i) => i.assigneeEmail === email);
-  if (!confirm(`Delete ${p.name} (${email})${theirs.length ? ` and their ${theirs.length} certification${theirs.length === 1 ? "" : "s"}` : ""}? This can't be undone.`)) return;
+  if (!(await ask(`Delete ${p.name} (${email})${theirs.length ? ` and their ${theirs.length} certification${theirs.length === 1 ? "" : "s"}` : ""}? This can't be undone.`, "Delete person"))) return;
   try {
     const ops = [...theirs.flatMap((i) => [
       (b) => b.delete(doc(db, "assignments", i.id)),
@@ -351,19 +368,19 @@ $("teamRows").addEventListener("click", async (e) => {
       ops.slice(i, i + 400).forEach((op) => op(b));
       await b.commit();
     }
-  } catch (err) { alert("Could not delete: " + err.message); }
+  } catch (err) { notify("Could not delete: " + err.message); }
 });
 $("adminForm").onsubmit = async (e) => {
   e.preventDefault();
   const email = e.target.email.value.trim().toLowerCase();
-  if (!email.endsWith("@" + ALLOWED_DOMAIN.toLowerCase())) return alert(`Email must be @${ALLOWED_DOMAIN}`);
-  try { await writeBatch(db).set(doc(db, "admins", email), { by: me }).commit(); e.target.reset(); } catch (err) { alert(err.message); }
+  if (!email.endsWith("@" + ALLOWED_DOMAIN.toLowerCase())) return notify(`Email must be @${ALLOWED_DOMAIN}`);
+  try { await writeBatch(db).set(doc(db, "admins", email), { by: me }).commit(); e.target.reset(); } catch (err) { notify(err.message); }
 };
 
 // Re-parent a person (admin only): rewrites chains of them and everyone below, and visibleTo of their assignments.
 async function changeManager(email, newMgr) {
   const mgr = newMgr ? users.find((u) => u.email === newMgr) : null;
-  if (newMgr && (!mgr || newMgr === email || mgr.chain.includes(email))) { render(); return alert("That would create a loop in the org tree."); }
+  if (newMgr && (!mgr || newMgr === email || mgr.chain.includes(email))) { render(); return notify("That would create a loop in the org tree."); }
   const newChain = mgr ? [mgr.email, ...mgr.chain] : [];
   const chainOf = new Map([[email, newChain]]);
   for (const d of users.filter((x) => x.chain.includes(email))) {

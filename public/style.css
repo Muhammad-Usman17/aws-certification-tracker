@@ -46,3 +46,11 @@ label.check { flex-direction:row; align-items:center; gap:8px; align-self:end; p
 .legend { display:flex; gap:16px; flex-wrap:wrap; margin-top:10px; font-size:12px; color:var(--muted); }
 .legend span::before { content:""; display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; background:var(--c); vertical-align:-1px; }
 .stat.warn b { color:#b3261e; }
+dialog { border:0; border-radius:10px; padding:0; max-width:420px; width:90%; box-shadow:0 12px 40px rgba(0,0,0,.25); color:var(--ink); }
+dialog::backdrop { background:rgba(15,23,42,.45); }
+dialog form { padding:20px; }
+dialog h3 { margin:0 0 8px; font-size:16px; }
+dialog p { margin:0 0 18px; color:var(--muted); white-space:pre-wrap; }
+dialog .actions { display:flex; justify-content:flex-end; gap:8px; }
+button.danger-solid { background:#b3261e; color:#fff; }
+button.danger-solid:hover { background:#8c1d18; }
