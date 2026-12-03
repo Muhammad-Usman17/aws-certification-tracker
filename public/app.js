@@ -61,6 +61,10 @@ onAuthStateChanged(auth, async (u) => {
   }
   const mine = await getDoc(doc(db, "users", me)).catch(() => null);
   myDoc = mine?.exists() ? mine.data() : null;
+  if (isAdmin && !myDoc) { // admins are also people: put them on the team (top level, manager) so others can report to them
+    const d = { name: u.displayName || me, email: me, managerEmail: "", chain: [], isManager: true };
+    myDoc = await setDoc(doc(db, "users", me), d).then(() => d, () => null);
+  }
   if (user !== u) return;
 
   $("userinfo").textContent = `${u.displayName || me} · ${isAdmin ? "Admin" : myDoc?.isManager ? "Manager" : "Team member"}`;
