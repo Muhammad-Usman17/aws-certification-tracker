@@ -9,6 +9,7 @@ const env = Object.fromEntries(
 const need = ["FIREBASE_API_KEY", "FIREBASE_AUTH_DOMAIN", "FIREBASE_PROJECT_ID", "FIREBASE_APP_ID", "ALLOWED_DOMAIN", "ADMIN_EMAILS"];
 const missing = need.filter((k) => !env[k] || /YOUR_/.test(env[k]));
 if (missing.length) { console.error("Set these in .env: " + missing.join(", ")); process.exit(1); }
+env.FIREBASE_MEASUREMENT_ID ||= "";
 env.DEFAULT_DEADLINE ||= "2027-02-28";
 if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(env.ALLOWED_DOMAIN)) { console.error("ALLOWED_DOMAIN must look like example.com"); process.exit(1); }
 const admins = env.ADMIN_EMAILS.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);

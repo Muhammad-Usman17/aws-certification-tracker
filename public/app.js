@@ -6,6 +6,12 @@ import { getFirestore, collection, doc, getDoc, getDocs, setDoc, writeBatch, que
 import { firebaseConfig, ALLOWED_DOMAIN, ADMIN_EMAILS, DEFAULT_DEADLINE } from "./firebase-config.js";
 
 const app = initializeApp(firebaseConfig);
+// Optional Google Analytics (page views, active users). Enabled only when measurementId is configured.
+if (firebaseConfig.measurementId) {
+  import("https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js")
+    .then(({ getAnalytics, isSupported }) => isSupported().then((ok) => ok && getAnalytics(app)))
+    .catch(() => {});
+}
 const auth = getAuth(app);
 const db = getFirestore(app);
 

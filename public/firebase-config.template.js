@@ -4,6 +4,7 @@ export const firebaseConfig = {
   authDomain: "__FIREBASE_AUTH_DOMAIN__",
   projectId: "__FIREBASE_PROJECT_ID__",
   appId: "__FIREBASE_APP_ID__",
+  measurementId: "__FIREBASE_MEASUREMENT_ID__", // optional (Google Analytics); empty disables it
 };
 export const ALLOWED_DOMAIN = "__ALLOWED_DOMAIN__";
 export const DEFAULT_DEADLINE = "__DEFAULT_DEADLINE__";
