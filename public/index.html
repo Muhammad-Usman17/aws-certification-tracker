@@ -22,68 +22,122 @@
       <p id="loginerror" class="error"></p>
     </section>
 
+    <section id="notregistered" class="card center" hidden>
+      <p>Your account isn't set up yet. Ask your manager to add you to the team, then reload.</p>
+    </section>
+
     <section id="app" hidden>
-      <div id="summary" class="summary"></div>
+      <nav class="tabs">
+        <button id="tabDash" class="tab" hidden>Dashboard</button>
+        <button id="tabCerts" class="tab active">Certifications</button>
+        <button id="tabTeam" class="tab">Team</button>
+      </nav>
 
-      <form id="assignForm" class="card" hidden>
-        <h2>Assign a certification</h2>
-        <div class="grid">
-          <label>Certification
-            <input name="cert" list="certs" required placeholder="e.g. Solutions Architect – Associate" />
-            <datalist id="certs">
-              <option value="Cloud Practitioner (CLF-C02)">
-              <option value="AI Practitioner (AIF-C01)">
-              <option value="Solutions Architect – Associate (SAA-C03)">
-              <option value="Developer – Associate (DVA-C02)">
-              <option value="SysOps Administrator – Associate (SOA-C02)">
-              <option value="Data Engineer – Associate (DEA-C01)">
-              <option value="Machine Learning Engineer – Associate (MLA-C01)">
-              <option value="Solutions Architect – Professional (SAP-C02)">
-              <option value="DevOps Engineer – Professional (DOP-C02)">
-              <option value="Security – Specialty (SCS-C02)">
-              <option value="Advanced Networking – Specialty (ANS-C01)">
-            </datalist>
-          </label>
-          <label>Assignee email
-            <input name="email" type="email" required placeholder="name@company.com" />
-          </label>
-          <label>Assignee name
-            <input name="name" required placeholder="Full name" />
-          </label>
-          <label>Deadline
-            <input name="deadline" type="date" required />
-          </label>
+      <div id="dashView" hidden>
+        <div id="dashKpis" class="summary"></div>
+        <div class="card"><h2>Status breakdown</h2><div id="dashBar" class="bar"></div><div id="dashLegend" class="legend"></div></div>
+        <div class="cols">
+          <div><h2>Progress by manager</h2><div class="tablewrap"><table>
+            <thead><tr><th>Manager</th><th>People</th><th>Certs</th><th>Passed</th><th>Done %</th><th>Overdue</th></tr></thead>
+            <tbody id="dashMgrs"></tbody></table></div></div>
+          <div><h2>Progress by certification</h2><div class="tablewrap"><table>
+            <thead><tr><th>Certification</th><th>Assigned</th><th>Passed</th><th>In progress</th></tr></thead>
+            <tbody id="dashCerts"></tbody></table></div></div>
         </div>
-        <button type="submit">Assign</button>
-      </form>
+        <h2 style="margin-top:16px">Upcoming exams</h2>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Exam date</th><th>In</th><th>Employee</th><th>Certification</th></tr></thead>
+          <tbody id="dashExams"></tbody></table><p id="dashExamsEmpty" class="muted" hidden>No exams scheduled.</p></div>
+      </div>
 
-      <div class="toolbar">
-        <h2 id="listTitle">Certifications</h2>
-        <div class="filters">
-          <select id="filterStatus"><option value="">All statuses</option></select>
-          <button id="historyBtn" class="ghost" hidden>History</button>
-          <button id="export" class="ghost">Export CSV</button>
+      <div id="certsView">
+        <div id="summary" class="summary"></div>
+
+        <form id="assignForm" class="card" hidden>
+          <h2>Assign a certification</h2>
+          <div class="grid">
+            <label>Certification
+              <input name="cert" list="certs" required placeholder="e.g. Solutions Architect – Associate" />
+              <datalist id="certs">
+                <option value="Cloud Practitioner (CLF-C02)">
+                <option value="AI Practitioner (AIF-C01)">
+                <option value="Solutions Architect – Associate (SAA-C03)">
+                <option value="Developer – Associate (DVA-C02)">
+                <option value="SysOps Administrator – Associate (SOA-C02)">
+                <option value="Data Engineer – Associate (DEA-C01)">
+                <option value="Machine Learning Engineer – Associate (MLA-C01)">
+                <option value="Solutions Architect – Professional (SAP-C02)">
+                <option value="DevOps Engineer – Professional (DOP-C02)">
+                <option value="Security – Specialty (SCS-C02)">
+                <option value="Advanced Networking – Specialty (ANS-C01)">
+              </datalist>
+            </label>
+            <label>Assignee
+              <select name="assignee" required></select>
+            </label>
+            <label>Deadline
+              <input name="deadline" type="date" required />
+            </label>
+          </div>
+          <button type="submit">Assign</button>
+        </form>
+
+        <div class="toolbar">
+          <h2 id="listTitle">Certifications</h2>
+          <div class="filters">
+            <select id="filterStatus"><option value="">All statuses</option></select>
+            <button id="historyBtn" class="ghost" hidden>History</button>
+            <button id="export" class="ghost">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th><th>Certification</th><th>Status</th>
+                <th>Exam date</th><th>Deadline</th><th>Days left</th><th>Notes</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <p id="empty" class="muted" hidden>Nothing here yet.</p>
+        </div>
+
+        <div id="history" class="tablewrap" hidden style="margin-top:16px">
+          <table>
+            <thead><tr><th>When</th><th>By</th><th>Employee</th><th>Certification</th><th>Change</th><th>From</th><th>To</th></tr></thead>
+            <tbody id="historyRows"></tbody>
+          </table>
         </div>
       </div>
 
-      <div class="tablewrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Employee</th><th>Certification</th><th>Status</th>
-              <th>Exam date</th><th>Deadline</th><th>Days left</th><th>Notes</th><th></th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-        <p id="empty" class="muted" hidden>Nothing here yet.</p>
-      </div>
+      <div id="teamView" hidden>
+        <form id="personForm" class="card" hidden>
+          <h2 id="personTitle">Add a team member</h2>
+          <div class="grid">
+            <label>Name <input name="name" required placeholder="Full name" /></label>
+            <label>Email <input name="email" type="email" required placeholder="name@company.com" /></label>
+            <label id="reportsToLabel" hidden>Reports to <select name="managerEmail"></select></label>
+            <label class="check"><input name="isManager" type="checkbox" /> Is a manager (can add their own reports)</label>
+          </div>
+          <button type="submit">Add</button>
+        </form>
 
-      <div id="history" class="tablewrap" hidden style="margin-top:16px">
-        <table>
-          <thead><tr><th>When</th><th>By</th><th>Employee</th><th>Certification</th><th>Change</th><th>From</th><th>To</th></tr></thead>
-          <tbody id="historyRows"></tbody>
-        </table>
+        <div class="toolbar"><h2>Team</h2><div class="filters"><button id="exportTeam" class="ghost" hidden>Export team CSV</button></div></div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Reports to</th><th>Manager</th><th id="adminTh" hidden>Admin</th></tr></thead>
+            <tbody id="teamRows"></tbody>
+          </table>
+          <p id="teamEmpty" class="muted" hidden>No team members yet.</p>
+        </div>
+
+        <form id="adminForm" class="card" hidden style="margin-top:16px">
+          <h2>Add an admin</h2>
+          <div class="grid"><label>Email <input name="email" type="email" required placeholder="name@company.com" /></label></div>
+          <button type="submit">Add admin</button>
+        </form>
       </div>
     </section>
   </main>

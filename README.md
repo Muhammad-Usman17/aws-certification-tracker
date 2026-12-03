@@ -2,8 +2,10 @@
 
 A small, self-hostable app for tracking AWS certifications across a team. Managers assign certifications to team members; members update their own progress; anyone can export a CSV for leadership.
 
-- **Managers**: assign, edit deadlines, delete, see everyone, export CSV.
+- **Admins**: see everyone's certifications, manage the org tree and other admins, export the full CSV (certifications and team).
+- **Managers**: add their own direct reports, assign certifications to themselves or direct reports, and see/edit everything below them (reports of reports included).
 - **Team members**: see only their own certifications; update status, exam date, notes.
+- Visibility follows the org tree stored in Firestore (`users` collection, with a precomputed `chain` of managers above each person), enforced by the security rules.
 - **Statuses**: Not Started, Studying, Exam Scheduled, Passed, Failed, On Hold. Days left to the deadline are shown and colour-coded.
 - **Shared data**: everything lives in Firestore with live sync, so all users see the same data. Edits write single fields, so concurrent edits to different fields never overwrite each other.
 
@@ -23,10 +25,10 @@ Stack: static HTML/JS + Firebase Auth (Google), Firestore, Hosting. No build ste
    npx firebase-tools use --add     # pick your project
    npm run deploy
    ```
-4. Add managers: in the Firestore console create a collection `managers` with one document per manager, where the **document ID is their lowercase email**.
+4. Create the first admin: in the Firestore console create a collection `admins` with one document whose **ID is your lowercase email**. Admins can then add more admins and the whole org tree from the **Team** tab.
 5. Share the hosting URL. Only verified accounts from `ALLOWED_DOMAIN` can sign in, and each person sees only assignments addressed to their email. If sign-in is blocked, add your Hosting domain under Authentication → Settings → Authorized domains.
 
-Every change (assign, edit, delete) is also recorded in an append-only `history` collection that managers can view in the app.
+Every change (assign, edit, delete) is also recorded in an append-only `history` collection. Managers see their subtree's history; admins see all.
 
 ## Local preview
 `npm run serve` (generates config, then serves `public/`).
