@@ -90,3 +90,13 @@ th.num, td.num { text-align:right; font-variant-numeric:tabular-nums; }
 .badge { font-size:11px; font-weight:700; padding:1px 8px; border-radius:99px; background:#e8ecf1; color:var(--muted); margin-left:6px; }
 .badge.admin { background:#fde7c2; color:#8a5200; } .badge.you { background:#dbeafe; color:#1e5aa8; }
 tr.depth0 td:first-child { font-weight:600; }
+
+.cols { grid-template-columns:1fr; }
+table.fixed { table-layout:auto; min-width:0; }
+table.fixed td:first-child { white-space:normal; overflow:visible; text-overflow:clip; min-width:200px; }
+table.fixed td:last-child .meter, .pbar .meter { min-width:120px; }
+
+/* the hidden attribute must always win over component display rules */
+[hidden] { display:none !important; }
+.tree-name button.tog { font-size:14px; width:26px; cursor:pointer; } .tree-name button.tog:hover { color:var(--ink); }
+.tree-name .sp { width:26px; }
