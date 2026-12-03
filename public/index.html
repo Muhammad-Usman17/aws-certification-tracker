@@ -64,20 +64,21 @@
           <h2>Assign a certification</h2>
           <div class="grid">
             <label>Certification
-              <input name="cert" list="certs" required placeholder="e.g. Solutions Architect – Associate" />
-              <datalist id="certs">
-                <option value="Cloud Practitioner (CLF-C02)">
-                <option value="AI Practitioner (AIF-C01)">
-                <option value="Solutions Architect – Associate (SAA-C03)">
-                <option value="Developer – Associate (DVA-C02)">
-                <option value="SysOps Administrator – Associate (SOA-C02)">
-                <option value="Data Engineer – Associate (DEA-C01)">
-                <option value="Machine Learning Engineer – Associate (MLA-C01)">
-                <option value="Solutions Architect – Professional (SAP-C02)">
-                <option value="DevOps Engineer – Professional (DOP-C02)">
-                <option value="Security – Specialty (SCS-C02)">
-                <option value="Advanced Networking – Specialty (ANS-C01)">
-              </datalist>
+              <select name="cert" required>
+                <option value="" disabled selected>Select a certification…</option>
+                <optgroup label="Associate">
+                  <option>AWS Certified Solutions Architect – Associate (SAA-C03)</option>
+                  <option>AWS Certified Developer – Associate (DVA-C03)</option>
+                  <option>AWS Certified CloudOps Engineer – Associate (SOA-C03)</option>
+                  <option>AWS Certified Data Engineer – Associate (DEA-C01)</option>
+                  <option>AWS Certified Machine Learning Engineer – Associate (MLA-C02)</option>
+                </optgroup>
+                <optgroup label="Professional">
+                  <option>AWS Certified Solutions Architect – Professional (SAP-C02)</option>
+                  <option>AWS Certified DevOps Engineer – Professional (DOP-C02)</option>
+                  <option>AWS Certified Generative AI Developer – Professional (AIP-C01)</option>
+                </optgroup>
+              </select>
             </label>
             <label>Assignee
               <select name="assignee" required></select>

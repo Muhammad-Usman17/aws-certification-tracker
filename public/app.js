@@ -379,7 +379,7 @@ form.onsubmit = async (e) => {
   };
   batch.set(ref, data);
   logChange(batch, data, ref.id, "assigned", "", v.deadline);
-  try { await batch.commit(); form.cert.value = ""; } catch (err) { notify("Could not assign: " + err.message); }
+  try { await batch.commit(); form.cert.selectedIndex = 0; } catch (err) { notify("Could not assign: " + err.message); }
 };
 
 // ---- team: add person
