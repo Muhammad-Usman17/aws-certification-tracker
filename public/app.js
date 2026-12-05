@@ -176,6 +176,10 @@ const download = (name, rows) => {
   URL.revokeObjectURL(a.href);
 };
 
+// ---- search: every word typed must appear somewhere in the row (case-insensitive)
+const norm = (x) => String(x ?? "").toLowerCase();
+const matchQ = (q, ...fields) => { const words = norm(q).split(/\s+/).filter(Boolean); if (!words.length) return true; const hay = norm(fields.join(" ")); return words.every((w) => hay.includes(w)); };
+
 // ---- render
 $("filterStatus").innerHTML += STATUSES.map((s) => `<option>${s}</option>`).join("");
 $("filterStatus").onchange = render;
@@ -260,6 +264,7 @@ function renderCerts() {
   const scoped = items.filter(inScope);
   const list = scoped
     .filter((i) => !f || i.status === f)
+    .filter((i) => matchQ($("certSearch").value, i.assigneeName, i.assigneeEmail, i.cert, certParts(i.cert).code, i.status, i.notes, i.assignedBy, i.deadline, i.examDate))
     .sort((a, b) => (a.deadline || "").localeCompare(b.deadline || "") || a.assigneeName.localeCompare(b.assigneeName));
 
   $("summary").innerHTML =
@@ -274,6 +279,7 @@ function renderCerts() {
   if (pick.some((u) => u.email === cur)) sel.value = cur;
 
   $("empty").hidden = list.length > 0;
+  $("empty").textContent = scoped.length && !list.length ? "No certifications match your search or filter." : "Nothing here yet.";
   $("rows").innerHTML = list.map((it) => {
     const mine = it.assigneeEmail === me;
     const above = isAdmin || (!mine && it.visibleTo.includes(me)); // a manager of the assignee
@@ -294,19 +300,24 @@ function renderCerts() {
 function renderTeam() {
   const byName = (a, b) => a.name.localeCompare(b.name);
   const sorted = [...users].sort(byName);
-  $("teamEmpty").hidden = sorted.length > 0;
   $("exportTeam").hidden = !isAdmin;
   const have = new Set(users.map((u) => u.email));
   const kids = new Map();
   users.forEach((u) => { const k = have.has(u.managerEmail) ? u.managerEmail : ""; (kids.get(k) || kids.set(k, []).get(k)).push(u); });
-  const roots = (kids.get("") || []).sort(byName);
+  const tq = $("teamSearch").value.trim();
+  const show = new Set();
+  if (tq) users.filter((u) => matchQ(tq, u.name, u.email)).forEach((u) => { show.add(u.email); u.chain.forEach((a) => have.has(a) && show.add(a)); });
+  const vis = (u) => !tq || show.has(u.email);
+  $("teamEmpty").hidden = !!sorted.length && (!tq || show.size > 0);
+  $("teamEmpty").textContent = tq && !show.size ? "No people match your search." : "No team members yet.";
+  const roots = (kids.get("") || []).filter(vis).sort(byName);
   const below = (e) => (kids.get(e) || []).reduce((n, c) => n + 1 + below(c.email), 0);
   const mgrOpts = (cur, self) => `<option value="">— nobody (top level) —</option>` +
     sorted.filter((m) => m.email !== self).map((m) => `<option value="${esc(m.email)}" ${m.email === cur ? "selected" : ""}>${esc(m.name)}</option>`).join("");
 
   const out = [];
   const walk = (u, depth) => {
-    const c = (kids.get(u.email) || []).sort(byName), open = !collapsed.has(u.email);
+    const c = (kids.get(u.email) || []).filter(vis).sort(byName), open = tq || !collapsed.has(u.email);
     const direct = u.managerEmail === me, mine = items.filter((i) => i.assigneeEmail === u.email);
     out.push(`<tr class="depth${depth ? 1 : 0}" data-email="${esc(u.email)}">
       <td class="span2 who"><div class="tree-name" style="padding-left:${depth * 24}px">
@@ -501,11 +512,19 @@ $("historyBtn").onclick = () => {
   if (box.hidden || histUnsub) return;
   const H = collection(db, "history");
   const q = query(H, orderBy("at", "desc"), limit(200));
-  histUnsub = onSnapshot(q, (snap) => {
-    $("historyRows").innerHTML = snap.docs.map((d) => d.data()).map((h) =>
-      `<tr><td class="span2 title">${h.at ? h.at.toDate().toLocaleString() : "…"}</td><td data-label="By">${esc(h.by)}</td><td data-label="Employee">${esc(h.assigneeEmail)}</td><td class="span2" data-label="Certification">${esc(h.cert)}</td><td data-label="Change">${esc(h.field)}</td><td data-label="From">${esc(h.from)}</td><td data-label="To">${esc(h.to)}</td></tr>`).join("");
-  }, (e) => ($("historyRows").innerHTML = `<tr><td colspan="7" class="error">${esc(e.message)}</td></tr>`));
+  histUnsub = onSnapshot(q, (snap) => { histData = snap.docs.map((d) => d.data()); renderHistory(); },
+    (e) => ($("historyRows").innerHTML = `<tr><td colspan="7" class="error">${esc(e.message)}</td></tr>`));
 };
+let histData = [];
+function renderHistory() {
+  const rows = histData.filter((h) => matchQ($("historySearch").value, h.by, h.assigneeEmail, h.cert, h.field, h.from, h.to));
+  $("historyEmpty").hidden = rows.length > 0;
+  $("historyRows").innerHTML = rows.map((h) =>
+    `<tr><td class="span2 title">${h.at ? h.at.toDate().toLocaleString() : "…"}</td><td data-label="By">${esc(h.by)}</td><td data-label="Employee">${esc(h.assigneeEmail)}</td><td class="span2" data-label="Certification">${esc(h.cert)}</td><td data-label="Change">${esc(h.field)}</td><td data-label="From">${esc(h.from)}</td><td data-label="To">${esc(h.to)}</td></tr>`).join("");
+}
+$("historySearch").addEventListener("input", renderHistory);
+$("certSearch").addEventListener("input", renderCerts);
+$("teamSearch").addEventListener("input", renderTeam);
 
 // ---- installable app: register the service worker (enables "Add to Home Screen")
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

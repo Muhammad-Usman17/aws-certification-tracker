@@ -101,6 +101,7 @@
         <div class="toolbar">
           <h2 id="listTitle">Certifications</h2>
           <div class="filters">
+            <input id="certSearch" class="search" type="search" placeholder="Search name, certification, status…" autocomplete="off" />
             <select id="filterStatus"><option value="">All statuses</option></select>
             <button id="historyBtn" class="ghost" hidden>History</button>
             <button id="export" class="ghost">Export CSV</button>
@@ -121,10 +122,12 @@
         </div>
 
         <div id="history" class="tablewrap" hidden style="margin-top:16px">
+          <div class="tbl-search"><input id="historySearch" class="search" type="search" placeholder="Search history by person, certification, change…" autocomplete="off" /></div>
           <table class="cards">
             <thead><tr><th>When</th><th>By</th><th>Employee</th><th>Certification</th><th>Change</th><th>From</th><th>To</th></tr></thead>
             <tbody id="historyRows"></tbody>
           </table>
+          <p id="historyEmpty" class="muted" hidden>No matching history.</p>
         </div>
       </div>
 
@@ -140,7 +143,7 @@
           <button type="submit">Add</button>
         </form>
 
-        <div class="toolbar"><h2 id="teamTitle">My team</h2><div class="filters"><button id="expandAll" class="ghost">Expand all</button><button id="collapseAll" class="ghost">Collapse all</button><button id="exportTeam" class="ghost" hidden>Export team CSV</button></div></div>
+        <div class="toolbar"><h2 id="teamTitle">My team</h2><div class="filters"><input id="teamSearch" class="search" type="search" placeholder="Search people…" autocomplete="off" /><button id="expandAll" class="ghost">Expand all</button><button id="collapseAll" class="ghost">Collapse all</button><button id="exportTeam" class="ghost" hidden>Export team CSV</button></div></div>
         <div class="tablewrap">
           <table class="cards">
             <thead><tr><th>Name</th><th>Email</th><th>Team</th><th>Certs</th><th>Reports to</th><th>Manager</th><th id="adminTh" hidden>Admin</th><th></th></tr></thead>

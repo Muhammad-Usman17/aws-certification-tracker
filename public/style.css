@@ -197,3 +197,9 @@ td.actions button, td button[data-del] { padding:6px 12px; }
   table.cards td .sub.email { white-space:normal; word-break:break-all; }
   table.cards td.who, table.cards td.title { min-width:0; }
 }
+
+/* ===== table search ===== */
+input.search { min-width:240px; padding-left:32px; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236b7686' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='M11 11l3.5 3.5'/%3E%3C/svg%3E") no-repeat 10px center; }
+.tbl-search { padding:10px 12px; border-bottom:1px solid var(--line); }
+.tbl-search .search { width:100%; max-width:420px; }
+@media (max-width: 720px) { input.search { width:100%; min-width:0; flex:1 1 100%; } .tbl-search .search { max-width:none; } }
