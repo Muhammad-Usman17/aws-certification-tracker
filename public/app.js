@@ -282,8 +282,7 @@ function renderCerts() {
       <td class="span2 title">${esc(it.cert)}</td>
       <td data-label="Status"><select data-f="status" ${dis} style="background:${COLORS[it.status]}">${STATUSES.map((s) => `<option ${s === it.status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
       <td data-label="Exam date"><input type="date" data-f="examDate" value="${esc(it.examDate || "")}" ${dis} />${examDays !== null ? `<div class="sub">${examDays >= 0 ? `in ${examDays}d` : `${-examDays}d ago`}</div>` : ""}</td>
-      <td data-label="Deadline">${above ? `<input type="date" data-f="deadline" value="${esc(it.deadline)}" />` : fmtDate(it.deadline)}</td>
-      <td class="days ${daysClass(it)}" data-label="Days left">${daysLabel(it) || "—"}</td>
+      <td data-label="Deadline">${above ? `<input type="date" data-f="deadline" value="${esc(it.deadline)}" />` : fmtDate(it.deadline)}<div class="days sub ${daysClass(it)}">${daysLabel(it)}</div></td>
       <td class="notes span2" data-label="Notes"><input data-f="notes" value="${esc(it.notes || "")}" placeholder="Notes" ${dis} /></td>
       <td class="span2 actions">${above ? `<button class="ghost danger" data-del>Delete</button>` : ""}</td>
     </tr>`;
