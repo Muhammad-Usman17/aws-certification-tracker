@@ -2,7 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#232f3e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Cert Tracker" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
   <title>Emumba AWS Certification Tracker</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -39,15 +47,15 @@
         <div class="card"><h2>Status breakdown</h2><div id="dashBar" class="bar"></div><div id="dashLegend" class="legend"></div></div>
         <div id="dashAttention" class="card" hidden><h2>Needs attention</h2><ul id="dashAttnList" class="attn"></ul></div>
         <div class="cols">
-          <div><h2>Progress by manager <span class="hint">(includes their own certifications)</span></h2><div class="tablewrap"><table class="fixed">
+          <div><h2>Progress by manager <span class="hint">(includes their own certifications)</span></h2><div class="tablewrap"><table class="fixed cards">
             <thead><tr><th>Manager</th><th class="num">People</th><th class="num">Certs</th><th>Progress</th><th class="num">Overdue</th></tr></thead>
             <tbody id="dashMgrs"></tbody></table></div></div>
-          <div><h2>Progress by certification</h2><div class="tablewrap"><table class="fixed">
+          <div><h2>Progress by certification</h2><div class="tablewrap"><table class="fixed cards">
             <thead><tr><th>Certification</th><th class="num">Assigned</th><th class="num">In progress</th><th>Progress</th></tr></thead>
             <tbody id="dashCerts"></tbody></table></div></div>
         </div>
         <h2 style="margin-top:16px">Upcoming exams</h2>
-        <div class="tablewrap"><table>
+        <div class="tablewrap"><table class="cards">
           <thead><tr><th>Exam date</th><th>In</th><th>Employee</th><th>Certification</th></tr></thead>
           <tbody id="dashExams"></tbody></table><p id="dashExamsEmpty" class="muted" hidden>No upcoming exams scheduled.</p></div>
       </div>
@@ -100,7 +108,7 @@
         </div>
 
         <div class="tablewrap">
-          <table>
+          <table class="cards">
             <thead>
               <tr>
                 <th>Employee</th><th>Certification</th><th>Status</th>
@@ -113,7 +121,7 @@
         </div>
 
         <div id="history" class="tablewrap" hidden style="margin-top:16px">
-          <table>
+          <table class="cards">
             <thead><tr><th>When</th><th>By</th><th>Employee</th><th>Certification</th><th>Change</th><th>From</th><th>To</th></tr></thead>
             <tbody id="historyRows"></tbody>
           </table>
@@ -134,7 +142,7 @@
 
         <div class="toolbar"><h2 id="teamTitle">My team</h2><div class="filters"><button id="expandAll" class="ghost">Expand all</button><button id="collapseAll" class="ghost">Collapse all</button><button id="exportTeam" class="ghost" hidden>Export team CSV</button></div></div>
         <div class="tablewrap">
-          <table>
+          <table class="cards">
             <thead><tr><th>Name</th><th>Email</th><th>Team</th><th>Certs</th><th>Reports to</th><th>Manager</th><th id="adminTh" hidden>Admin</th><th></th></tr></thead>
             <tbody id="teamRows"></tbody>
           </table>

@@ -230,19 +230,19 @@ function renderDash() {
     return { m, n: mine.length, ps: mine.filter((i) => i.status === "Passed").length, od: mine.filter(isOverdue).length,
       ppl: new Set(mine.map((i) => i.assigneeEmail)).size };
   }).sort((a, b) => b.n - a.n).map(({ m, n, ps, od, ppl }) =>
-    `<tr><td>${esc(m.name)}</td><td class="num">${ppl}</td><td class="num">${n}</td><td>${meter(pctN(ps, n), n ? `${ps}/${n}` : "—")}</td><td class="num days ${od ? "late" : ""}">${od || ""}</td></tr>`).join("")
+    `<tr><td class="span2 title">${esc(m.name)}</td><td class="num" data-label="People">${ppl}</td><td class="num" data-label="Certs">${n}</td><td class="span2" data-label="Progress">${meter(pctN(ps, n), n ? `${ps}/${n}` : "—")}</td><td class="num days ${od ? "late" : ""}" data-label="Overdue">${od || "0"}</td></tr>`).join("")
     || `<tr><td colspan="5" class="muted">No managers yet.</td></tr>`;
 
   const byCert = {};
   items.forEach((i) => { const c = (byCert[i.cert] ||= { n: 0, p: 0, w: 0 }); c.n++; if (i.status === "Passed") c.p++; else if (!DONE.includes(i.status)) c.w++; });
   $("dashCerts").innerHTML = Object.entries(byCert).sort((a, b) => b[1].n - a[1].n).map(([c, v]) =>
-    `<tr><td title="${esc(c)}">${esc(c)}</td><td class="num">${v.n}</td><td class="num">${v.w}</td><td>${meter(pctN(v.p, v.n), `${v.p}/${v.n}`)}</td></tr>`).join("")
+    `<tr><td class="span2 title" title="${esc(c)}">${esc(c)}</td><td class="num" data-label="Assigned">${v.n}</td><td class="num" data-label="In progress">${v.w}</td><td class="span2" data-label="Progress">${meter(pctN(v.p, v.n), `${v.p}/${v.n}`)}</td></tr>`).join("")
     || `<tr><td colspan="4" class="muted">No certifications yet.</td></tr>`;
 
   const ex = items.filter((i) => i.status === "Exam Scheduled" && i.examDate && daysBetween(i.examDate) >= 0).sort((a, b) => a.examDate.localeCompare(b.examDate));
   $("dashExamsEmpty").hidden = ex.length > 0;
   $("dashExams").innerHTML = ex.map((i) => { const d = daysBetween(i.examDate);
-    return `<tr><td>${fmtDate(i.examDate)}</td><td>${d === 0 ? "Today" : d + "d"}</td><td>${esc(i.assigneeName)}</td><td>${esc(i.cert)}</td></tr>`; }).join("");
+    return `<tr><td class="title" data-label="Exam date">${fmtDate(i.examDate)}</td><td data-label="In">${d === 0 ? "Today" : d + "d"}</td><td data-label="Employee">${esc(i.assigneeName)}</td><td class="span2" data-label="Certification">${esc(i.cert)}</td></tr>`; }).join("");
 }
 
 const inScope = (i) => scope === "all" || (scope === "mine" ? i.assigneeEmail === me : i.assigneeEmail !== me);
@@ -278,14 +278,14 @@ function renderCerts() {
     const dis = mine || above ? "" : "disabled";
     const examDays = it.status === "Exam Scheduled" ? daysBetween(it.examDate) : null;
     return `<tr data-id="${it.id}">
-      <td>${esc(it.assigneeName)}<div class="sub">${esc(it.assigneeEmail)}</div></td>
-      <td>${esc(it.cert)}</td>
-      <td><select data-f="status" ${dis} style="background:${COLORS[it.status]}">${STATUSES.map((s) => `<option ${s === it.status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
-      <td><input type="date" data-f="examDate" value="${esc(it.examDate || "")}" ${dis} />${examDays !== null ? `<div class="sub">${examDays >= 0 ? `in ${examDays}d` : `${-examDays}d ago`}</div>` : ""}</td>
-      <td>${above ? `<input type="date" data-f="deadline" value="${esc(it.deadline)}" />` : fmtDate(it.deadline)}</td>
-      <td class="days ${daysClass(it)}">${daysLabel(it)}</td>
-      <td class="notes"><input data-f="notes" value="${esc(it.notes || "")}" placeholder="Notes" ${dis} /></td>
-      <td>${above ? `<button class="ghost danger" data-del>Delete</button>` : ""}</td>
+      <td class="span2 who">${esc(it.assigneeName)}<div class="sub">${esc(it.assigneeEmail)}</div></td>
+      <td class="span2 title">${esc(it.cert)}</td>
+      <td data-label="Status"><select data-f="status" ${dis} style="background:${COLORS[it.status]}">${STATUSES.map((s) => `<option ${s === it.status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
+      <td data-label="Exam date"><input type="date" data-f="examDate" value="${esc(it.examDate || "")}" ${dis} />${examDays !== null ? `<div class="sub">${examDays >= 0 ? `in ${examDays}d` : `${-examDays}d ago`}</div>` : ""}</td>
+      <td data-label="Deadline">${above ? `<input type="date" data-f="deadline" value="${esc(it.deadline)}" />` : fmtDate(it.deadline)}</td>
+      <td class="days ${daysClass(it)}" data-label="Days left">${daysLabel(it) || "—"}</td>
+      <td class="notes span2" data-label="Notes"><input data-f="notes" value="${esc(it.notes || "")}" placeholder="Notes" ${dis} /></td>
+      <td class="span2 actions">${above ? `<button class="ghost danger" data-del>Delete</button>` : ""}</td>
     </tr>`;
   }).join("");
 }
@@ -308,17 +308,17 @@ function renderTeam() {
     const c = (kids.get(u.email) || []).sort(byName), open = !collapsed.has(u.email);
     const direct = u.managerEmail === me, mine = items.filter((i) => i.assigneeEmail === u.email);
     out.push(`<tr class="depth${depth ? 1 : 0}" data-email="${esc(u.email)}">
-      <td><div class="tree-name" style="padding-left:${depth * 24}px">
+      <td class="span2 who"><div class="tree-name" style="padding-left:${depth * 24}px">
         ${c.length ? `<button class="tog" data-toggle title="${open ? "Collapse" : "Expand"}">${open ? "▾" : "▸"}</button>` : `<span class="sp"></span>`}
         ${esc(u.name)}${u.email === me ? `<span class="badge you">You</span>` : ""}${admins.includes(u.email) ? `<span class="badge admin">Admin</span>` : ""}
       </div></td>
-      <td>${esc(u.email)}</td>
-      <td>${c.length ? `${below(u.email)} <span class="sub">(${c.length} direct)</span>` : "—"}</td>
-      <td>${mine.length ? `${mine.length} <span class="sub">· ${mine.filter((i) => i.status === "Passed").length} passed</span>` : "—"}</td>
-      <td>${isAdmin ? `<select data-team="manager">${mgrOpts(u.managerEmail, u.email)}</select>` : esc(u.managerEmail && have.has(u.managerEmail) ? nameOf(u.managerEmail) : "—")}</td>
-      <td><input type="checkbox" data-team="isManager" ${u.isManager ? "checked" : ""} ${isAdmin || direct ? "" : "disabled"} /></td>
-      ${isAdmin ? `<td><input type="checkbox" data-team="admin" ${admins.includes(u.email) ? "checked" : ""} ${u.email === me ? "disabled" : ""} /></td>` : ""}
-      <td>${u.email !== me && (isAdmin || direct) ? `<button class="ghost danger" data-team-del>Delete</button>` : ""}</td>
+      <td class="span2 sub-line">${esc(u.email)}</td>
+      <td data-label="Team">${c.length ? `${below(u.email)} <span class="sub">(${c.length} direct)</span>` : "—"}</td>
+      <td data-label="Certs">${mine.length ? `${mine.length} <span class="sub">· ${mine.filter((i) => i.status === "Passed").length} passed</span>` : "—"}</td>
+      <td class="span2" data-label="Reports to">${isAdmin ? `<select data-team="manager">${mgrOpts(u.managerEmail, u.email)}</select>` : esc(u.managerEmail && have.has(u.managerEmail) ? nameOf(u.managerEmail) : "—")}</td>
+      <td class="chk" data-label="Manager"><input type="checkbox" data-team="isManager" ${u.isManager ? "checked" : ""} ${isAdmin || direct ? "" : "disabled"} /></td>
+      ${isAdmin ? `<td class="chk" data-label="Admin"><input type="checkbox" data-team="admin" ${admins.includes(u.email) ? "checked" : ""} ${u.email === me ? "disabled" : ""} /></td>` : ""}
+      <td class="span2 actions">${u.email !== me && (isAdmin || direct) ? `<button class="ghost danger" data-team-del>Delete</button>` : ""}</td>
     </tr>`);
     if (open) c.forEach((x) => walk(x, depth + 1));
   };
@@ -502,6 +502,9 @@ $("historyBtn").onclick = () => {
   const q = query(H, orderBy("at", "desc"), limit(200));
   histUnsub = onSnapshot(q, (snap) => {
     $("historyRows").innerHTML = snap.docs.map((d) => d.data()).map((h) =>
-      `<tr><td>${h.at ? h.at.toDate().toLocaleString() : "…"}</td><td>${esc(h.by)}</td><td>${esc(h.assigneeEmail)}</td><td>${esc(h.cert)}</td><td>${esc(h.field)}</td><td>${esc(h.from)}</td><td>${esc(h.to)}</td></tr>`).join("");
+      `<tr><td class="span2 title">${h.at ? h.at.toDate().toLocaleString() : "…"}</td><td data-label="By">${esc(h.by)}</td><td data-label="Employee">${esc(h.assigneeEmail)}</td><td class="span2" data-label="Certification">${esc(h.cert)}</td><td data-label="Change">${esc(h.field)}</td><td data-label="From">${esc(h.from)}</td><td data-label="To">${esc(h.to)}</td></tr>`).join("");
   }, (e) => ($("historyRows").innerHTML = `<tr><td colspan="7" class="error">${esc(e.message)}</td></tr>`));
 };
+
+// ---- installable app: register the service worker (enables "Add to Home Screen")
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
