@@ -138,7 +138,7 @@ input, select, textarea { font-size:16px; } /* 16px stops iOS zooming into field
 }
 
 /* ===== tables become cards on tablets and phones ===== */
-@media (max-width: 1100px) {
+@media (max-width: 1260px) {
   .tablewrap { background:transparent; border:0; overflow:visible; }
   table.cards, table.cards tbody { display:block; width:100%; min-width:0 !important; }
   table.cards thead { display:none; }
@@ -175,9 +175,25 @@ table.cards:not(.fixed) td, table.cards:not(.fixed) th { padding:10px 10px; whit
 table.cards td.notes { min-width:150px; }
 table.cards td .sub { white-space:normal; word-break:break-word; }
 input[type=date] { width:150px; }
-@media (max-width: 1100px) { input[type=date] { width:100%; } }
+@media (max-width: 1260px) { input[type=date] { width:100%; } }
 table.cards td select { max-width:200px; }
-@media (max-width: 1100px) { table.cards td select { max-width:none; } }
+@media (max-width: 1260px) { table.cards td select { max-width:none; } }
 td .days { font-weight:600; margin-top:3px; }
 td .days:empty { display:none; }
 td.notes input { width:100%; }
+
+/* ===== certification table polish ===== */
+table.cards td.who { min-width:200px; }
+table.cards td .sub.email { white-space:nowrap; word-break:normal; }
+table.cards td .cert-name { white-space:nowrap; font-weight:500; }
+table.cards td.title { min-width:230px; }
+.days-chip { display:inline-block; margin-top:5px; padding:2px 9px; border-radius:99px; font-size:11.5px; font-weight:600; white-space:nowrap; background:#e8ecf1; color:var(--muted); }
+.days-chip.ok { background:#dcfce7; color:#166534; }
+.days-chip.warn { background:#fef3c7; color:#92580a; }
+.days-chip.late { background:#fee2e2; color:#b3261e; }
+td.actions button, td button[data-del] { padding:6px 12px; }
+@media (max-width: 1260px) {
+  table.cards td .cert-name { white-space:normal; }
+  table.cards td .sub.email { white-space:normal; word-break:break-all; }
+  table.cards td.who, table.cards td.title { min-width:0; }
+}

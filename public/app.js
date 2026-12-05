@@ -154,11 +154,13 @@ const daysBetween = (iso) => {
   return Math.round((new Date(y, m - 1, d) - t) / 86400000);
 };
 const fmtDate = (iso) => (iso ? new Date(iso + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—");
+// "AWS Certified Solutions Architect – Associate (SAA-C03)" -> { name: "Solutions Architect – Associate", code: "SAA-C03" }
+const certParts = (c) => { const m = /^(?:AWS Certified )?(.*?)\s*\(([A-Z0-9-]+)\)$/.exec(c || ""); return m ? { name: m[1], code: m[2] } : { name: (c || "").replace(/^AWS Certified /, ""), code: "" }; };
 const daysLabel = (it) => {
   if (DONE.includes(it.status)) return "";
   const n = daysBetween(it.deadline);
   if (n === null) return "";
-  return n < 0 ? `${-n} day${n === -1 ? "" : "s"} overdue` : n === 0 ? "Due today" : `${n} day${n === 1 ? "" : "s"}`;
+  return n < 0 ? `${-n} day${n === -1 ? "" : "s"} overdue` : n === 0 ? "Due today" : `${n} day${n === 1 ? "" : "s"} left`;
 };
 const daysClass = (it) => {
   if (DONE.includes(it.status)) return "";
@@ -278,11 +280,11 @@ function renderCerts() {
     const dis = mine || above ? "" : "disabled";
     const examDays = it.status === "Exam Scheduled" ? daysBetween(it.examDate) : null;
     return `<tr data-id="${it.id}">
-      <td class="span2 who">${esc(it.assigneeName)}<div class="sub">${esc(it.assigneeEmail)}</div></td>
-      <td class="span2 title">${esc(it.cert)}</td>
+      <td class="span2 who"><div class="person">${esc(it.assigneeName)}</div><div class="sub email">${esc(it.assigneeEmail)}</div></td>
+      <td class="span2 title" title="${esc(it.cert)}"><div class="cert-name">${esc(certParts(it.cert).name)}</div>${certParts(it.cert).code ? `<div class="sub">${esc(certParts(it.cert).code)}</div>` : ""}</td>
       <td data-label="Status"><select data-f="status" ${dis} style="background:${COLORS[it.status]}">${STATUSES.map((s) => `<option ${s === it.status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
       <td data-label="Exam date"><input type="date" data-f="examDate" value="${esc(it.examDate || "")}" ${dis} />${examDays !== null ? `<div class="sub">${examDays >= 0 ? `in ${examDays}d` : `${-examDays}d ago`}</div>` : ""}</td>
-      <td data-label="Deadline">${above ? `<input type="date" data-f="deadline" value="${esc(it.deadline)}" />` : fmtDate(it.deadline)}<div class="days sub ${daysClass(it)}">${daysLabel(it)}</div></td>
+      <td data-label="Deadline">${above ? `<input type="date" data-f="deadline" value="${esc(it.deadline)}" />` : fmtDate(it.deadline)}${daysLabel(it) ? `<div><span class="days-chip ${daysClass(it)}">${daysLabel(it)}</span></div>` : ""}</td>
       <td class="notes span2" data-label="Notes"><input data-f="notes" value="${esc(it.notes || "")}" placeholder="Notes" ${dis} /></td>
       <td class="span2 actions">${above ? `<button class="ghost danger" data-del>Delete</button>` : ""}</td>
     </tr>`;
